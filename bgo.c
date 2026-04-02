@@ -1,4 +1,6 @@
 /* just generating an index file from vbars[] */
+/* used to be called six.c 
+ * binary go: bgo.c */
 
 #include <math.h>
 #include <stdio.h>
@@ -83,7 +85,7 @@ int main (int argc, char *argv[])
     }
     printf("\n"); 
 
-    cairo_surface_write_to_png (surface, "six.png");
+    cairo_surface_write_to_png (surface, "bgo.png");
     cairo_destroy (cr);
     cairo_surface_destroy (surface);
 

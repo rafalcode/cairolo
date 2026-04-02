@@ -2,27 +2,34 @@ CC=gcc
 CPP=g++
 CFLAGS=-g -Wall
 SPECLIBS=-lcairo -lm
-SPECINC=-I/home/nutria/mylocal/include
-# NOTE: beware cairomm, it can be a little devil to compile
-# prob due to its being part of a bigger project
-SPECINC2=`pkg-config --cflags cairomm-1.0`
-SPECLIBS2=`pkg-config --libs cairomm-1.0`
 
-EXECUTABLES=bin11 six m0 m2
+define PROG_WITH_PNG_OUTPUT
+	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
+	./$@
+	feh $@.png
+endef
 
-#  The dots is one thing, the lines connecting them is another. Started to butcher this one. It's recovered.
-b11: b11.c
+define PROG_WITH_SVG_OUTPUT
 	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
+	./$@
+	rsvg-convert $@.svg -b white -o $@.png
+	feh $@.png
+endef
 
-#  Get the first six points
-six: six.c
-	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
-fourl0: fourl0.c
-	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
-m0: m0.c
-	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
-m2: m2.c
-	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
+# below included file defines the $EXECUTABLES var.
+include executables.mk
+
+# source files beginning
+m%: m%.c
+	$(PROG_WITH_PNG_OUTPUT)
+t%: t%.c
+	$(PROG_WITH_PNG_OUTPUT)
+b%: b%.c
+	$(PROG_WITH_PNG_OUTPUT)
+
+# svg output progs
+s%: s%.c
+	$(PROG_WITH_SVG_OUTPUT)
 
 .PHONY: clean
 
