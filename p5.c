@@ -101,7 +101,7 @@ pos_t *rsv2lo2(float *v, float hbarsz, float dwh, pos_t cnt, pos_t dtl, int totp
     return lb;
 }
 
-void drawset(cairo_t *cr, pos_t *lb, float hbarsz)
+void drawset(cairo_t *cr, pos_t *lb, float hbarsz, char **w)
 {
     int i, j;
     // dot placements
@@ -130,6 +130,7 @@ void drawset(cairo_t *cr, pos_t *lb, float hbarsz)
                 cairo_line_to(cr, lb[(i+1)*5+j].x+ILM, lb[(i+1)*5+j].y-IBM);
                 cairo_close_path(cr);
                 cairo_stroke(cr);
+                drw_my_txt(cr, w[i+1], lb[i*5+j].x+ILM+LSTM, lb[i*5+j].y+ITM, 50);
             } else if((j==0) & (i==1)){
                 cairo_move_to(cr, lb[i*5+j].x+ILM, lb[i*5+j].y+hbarsz/2);
                 cairo_line_to(cr, lb[i*5+j+1].x-IRM, lb[i*5+j+1].y+hbarsz/2);
@@ -137,15 +138,28 @@ void drawset(cairo_t *cr, pos_t *lb, float hbarsz)
                 cairo_line_to(cr, lb[(i+2)*5+j].x+ILM, lb[(i+2)*5+j].y-hbarsz/2);
                 cairo_close_path(cr);
                 // text
-                char *w="Planning\nStage";
-                drw_my_txt(cr, w, lb[i*5+j].x+ILM+LSTM, lb[i*5+j].y+hbarsz/2, 50);
+                drw_my_txt(cr, w[0], lb[i*5+j].x+ILM+LSTM, lb[i*5+j].y+hbarsz/2, 50);
             }
         }
     }
 }
 
 
-void drawsetr(cairo_t *cr, pos_t *lb, float hbarsz)
+void lineset(cairo_t *cr, pos_t *lb, float hbarsz)
+{
+    int i;
+    cairo_set_source_rgba(cr, 0.95, 0.1, 0.85, 0.7);
+    cairo_set_line_width(cr, LWID);
+    for(i=0;i<HBARNUMS;i++) {
+        cairo_move_to(cr, lb[2*5+1].x-ILM, lb[2*5+1].y);
+        cairo_line_to(cr, lb[i*5+3].x+ILM, lb[i*5+3].y + hbarsz/2);
+        cairo_close_path(cr);
+    }
+    cairo_stroke(cr);
+}
+
+
+void drawsetr(cairo_t *cr, pos_t *lb, float hbarsz, char **w)
 {
     // this is for the lower
     int i, j;
@@ -175,6 +189,7 @@ void drawsetr(cairo_t *cr, pos_t *lb, float hbarsz)
                 cairo_line_to(cr, lb[(i+1)*5+j].x-ILM, lb[(i+1)*5+j].y-IBM);
                 cairo_close_path(cr);
                 cairo_stroke(cr);
+                drw_my_txt(cr, w[i+1], lb[i*5+j+1].x+ILM+LSTM, lb[i*5+j+1].y+ITM, 50);
             } else if((j==0) & (i==1)){
                 cairo_move_to(cr, lb[i*5+j].x-ILM, lb[i*5+j].y+hbarsz/2);
                 cairo_line_to(cr, lb[i*5+j+1].x+IRM, lb[i*5+j+1].y+hbarsz/2);
@@ -182,11 +197,23 @@ void drawsetr(cairo_t *cr, pos_t *lb, float hbarsz)
                 cairo_line_to(cr, lb[(i+2)*5+j].x-ILM, lb[(i+2)*5+j].y-hbarsz/2);
                 cairo_close_path(cr);
                 // text
-                char *w="planning\nstage";
-                drw_my_txt(cr, w, lb[i*5+j+1].x+ILM+LSTM, lb[i*5+j+1].y+hbarsz/2, 50);
+                drw_my_txt(cr, w[0], lb[i*5+j+1].x+ILM+LSTM, lb[i*5+j+1].y+hbarsz/2, 50);
             }
         }
     }
+}
+
+void linesetr(cairo_t *cr, pos_t *lb, float hbarsz)
+{
+    int i;
+    cairo_set_source_rgba(cr, 0.95, 0.1, 0.85, 0.7);
+    cairo_set_line_width(cr, LWID);
+    for(i=0;i<HBARNUMS;i++) {
+        cairo_move_to(cr, lb[2*5+1].x+ILM, lb[2*5+1].y);
+        cairo_line_to(cr, lb[i*5+3].x-IRM, lb[i*5+3].y + hbarsz/2);
+        cairo_close_path(cr);
+    }
+    cairo_stroke(cr);
 }
 
 int main (int argc, char *argv[])
@@ -218,10 +245,12 @@ int main (int argc, char *argv[])
     cnt.x=LMAR+dwh;
 
     float v[3]={0, 0.333, 1};
+    char *w[5]={"Planning\nStage", "Part A", "Part B", "Part C", "Part D"};
 
     int totpoints = (1+HBARNUMS)*5;
     pos_t *lb = rsv2lo2(v, hbarsz, dwh, cnt, dtl, totpoints);
-    drawset(cr, lb, hbarsz);
+    drawset(cr, lb, hbarsz, w);
+    lineset(cr, lb, hbarsz);
 
     // repeat this below
     // Example: translate by (100, 50)
@@ -247,7 +276,8 @@ int main (int argc, char *argv[])
     pos_t *nlb=afapply(&m, lb, totpoints);
     for(i=0;i<totpoints;++i) 
         printf("%2.2f,%2.2f -> %2.2f,%2.2f\n", lb[i].x, lb[i].y, nlb[i].x, nlb[i].y);
-    drawsetr(cr, nlb, hbarsz);
+    drawsetr(cr, nlb, hbarsz, w);
+    linesetr(cr, nlb, hbarsz);
 
     free(lb);
     free(nlb);
