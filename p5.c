@@ -145,6 +145,29 @@ void drawset(cairo_t *cr, pos_t *lb, float hbarsz, char **w)
 }
 
 
+void joingrp(cairo_t *cr, pos_t *lb, pos_t *nlb, float hbarsz, char **w)
+{
+    // points 
+    float xmid0= (lb[1].x - lb[0].x)/2 +LMAR;
+    cairo_arc(cr, xmid0, lb[3*5].y-hbarsz/2+BMAR, 4, 0, 2*M_PI);
+    cairo_fill(cr);
+
+    float xmid2= nlb[1].x + (nlb[0].x - nlb[1].x)/2;
+    cairo_arc(cr, xmid2, nlb[1*5].y+hbarsz/2-BMAR, 4, 0, 2*M_PI);
+    cairo_fill(cr);
+
+    // line
+    // cairo_move_to(cr, xmid0, lb[3*5].y-hbarsz/2+BMAR);
+    // cairo_line_to(cr, xmid2,
+    //         nlb[1*5].y+hbarsz/2-BMAR);
+    cairo_move_to(cr, xmid0, lb[3*5].y-hbarsz/2+BMAR);
+    cairo_curve_to(cr, xmid0, lb[4*5].y,
+                       xmid2, nlb[0*5].y,
+                       xmid2, nlb[1*5].y+hbarsz/2-10);
+    cairo_stroke(cr);
+}
+
+
 void lineset(cairo_t *cr, pos_t *lb, float hbarsz)
 {
     int i;
@@ -279,6 +302,8 @@ int main (int argc, char *argv[])
     drawsetr(cr, nlb, hbarsz, w);
     linesetr(cr, nlb, hbarsz);
 
+    joingrp(cr, lb, nlb, hbarsz, w);
+
     free(lb);
     free(nlb);
     free(ndtl0);
@@ -290,3 +315,4 @@ int main (int argc, char *argv[])
 
     return 0;
 }
+
