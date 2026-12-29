@@ -45,6 +45,9 @@ s%: s%.c
 p%: p%.c
 	$(PROG_WITH_PANGOCAIRO)
 
+g%: g%.c
+	${CC} ${CFLAGS} -o $@ $^ ${SPECLIBS}
+
 .PHONY: clean
 
 clean:
