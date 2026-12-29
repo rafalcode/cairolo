@@ -4,6 +4,7 @@
 // The outline is groups of lines separated by blank lines or # comments. The first line
 // of each group is the heading, the rest are its subheadings, as many as you like.
 // Odd groups have the heading on the left, even groups on the right.
+// All blocks are as high as the one with most subheadings needs, the others spread theirs out.
 #define _GNU_SOURCE
 #include <math.h>
 #include <stdio.h>
@@ -13,8 +14,8 @@
 #include <pango/pangocairo.h>
 
 #define CW 480 // canvas width
-#define ROWH 52.5 // height of one subheading row, same as p5.c
-#define MINROWS 2 // so that a heading with 0 or 1 subheadings still has room
+#define ROWH 52.5 // minimum height of a subheading row, same as p5.c. Box sizes depend on it
+#define MINROWS 2 // minimum block height, in ROWH's, so that the heading has room
 #define TMAR 20 // margins of the grey drawable within each block
 #define BMAR 10
 #define LMAR 10
@@ -152,7 +153,7 @@ static pos_t *afapply(const afma_t *m, const pos_t *p, const int sz)
 }
 
 /* the grid points of an unmirrored block sitting at the top of the canvas */
-static pos_t *gridpts(int rows)
+static pos_t *gridpts(int rows, float hbarsz)
 {
     int i, j;
     float v[5]={-1, -0.333, 0, 0.333, 1};
@@ -162,7 +163,7 @@ static pos_t *gridpts(int rows)
     for(i=0;i<rows+1;++i)
         for(j=0;j<5;++j) {
             lb[i*5+j].x = LMAR+dwh + v[j]*dwh;
-            lb[i*5+j].y = TMAR + i*ROWH;
+            lb[i*5+j].y = TMAR + i*hbarsz;
         }
     return lb;
 }
@@ -212,23 +213,25 @@ static void drawbox(cairo_t *cr, float xa, float xb, float y0, float y1, const c
     drw_my_txt(cr, w, x0+TXM, y0, x1-x0-2*TXM, y1-y0);
 }
 
-static blk_t drawblock(cairo_t *cr, const grp_t *g, float ytop, int mirrored)
+/* blkh is the height of the grey drawable, the same for all blocks */
+static blk_t drawblock(cairo_t *cr, const grp_t *g, float ytop, float blkh, int mirrored)
 {
     int i, j, nsub=g->n-1;
     blk_t b;
-    b.rows = nsub>MINROWS ? nsub : MINROWS;
+    b.rows = nsub>1 ? nsub : 1;
+    float hbarsz=blkh/b.rows;
 
     afma_t m = {
         mirrored ? -1 : 1, 0,
         0, 1,
         mirrored ? CW : 0, ytop
     };
-    pos_t *lb0=gridpts(b.rows);
+    pos_t *lb0=gridpts(b.rows, hbarsz);
     pos_t *lb=b.lb=afapply(&m, lb0, (b.rows+1)*5);
     free(lb0);
 
     // the grey drawable
-    cairo_rectangle(cr, LMAR, lb[0].y, CW-LMAR-RMAR, b.rows*ROWH);
+    cairo_rectangle(cr, LMAR, lb[0].y, CW-LMAR-RMAR, blkh);
     cairo_set_source_rgba(cr, .2, .2, .2, .95);
     cairo_fill(cr);
 
@@ -242,8 +245,8 @@ static blk_t drawblock(cairo_t *cr, const grp_t *g, float ytop, int mirrored)
             cairo_fill(cr);
         }
 
-    // heading, one row high and centred on the block
-    float ymid=lb[0].y + b.rows*ROWH/2;
+    // heading, ROWH high and centred on the block
+    float ymid=lb[0].y + blkh/2;
     b.top.x = b.bot.x = (lb[0].x+lb[1].x)/2;
     b.top.y = ymid-ROWH/2;
     b.bot.y = ymid+ROWH/2;
@@ -251,13 +254,12 @@ static blk_t drawblock(cairo_t *cr, const grp_t *g, float ytop, int mirrored)
 
     // subheadings, and a line to each one from the heading
     float dir = mirrored ? -1 : 1;
-    float ysub=ymid - nsub*ROWH/2; // only differs from lb[0].y if there are less than MINROWS
     for(i=0;i<nsub;i++) {
-        float y=ysub + i*ROWH;
-        drawbox(cr, lb[3].x, lb[4].x, y+ITM, y+ROWH-IBM, g->w[i+1]);
+        float y=lb[i*5].y + hbarsz/2; // middle of the row
+        drawbox(cr, lb[3].x, lb[4].x, y-ROWH/2+ITM, y+ROWH/2-IBM, g->w[i+1]);
         cairo_set_source_rgba(cr, 0.95, 0.1, 0.85, 0.7);
         cairo_move_to(cr, lb[1].x-dir*IRM, ymid);
-        cairo_line_to(cr, lb[3].x+dir*ILM, y+ROWH/2);
+        cairo_line_to(cr, lb[3].x+dir*ILM, y);
         cairo_stroke(cr);
     }
     return b;
@@ -298,24 +300,22 @@ int main (int argc, char *argv[])
         exit(EXIT_FAILURE);
     }
 
-    // canvas height depends on the outline
-    float ch=0;
-    for(i=0;i<o.n;++i) {
-        int nsub=o.g[i].n-1;
-        ch += TMAR+BMAR + ROWH*(nsub>MINROWS ? nsub : MINROWS);
-    }
+    // the group with most subheadings decides the height of all blocks
+    int maxrows=MINROWS;
+    for(i=0;i<o.n;++i)
+        if(o.g[i].n-1 > maxrows)
+            maxrows=o.g[i].n-1;
+    float blkh=maxrows*ROWH;
+    float pitch=TMAR+blkh+BMAR; // from the top of one block to the next
 
-    cairo_surface_t *surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, CW, ceilf(ch));
+    cairo_surface_t *surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, CW, ceilf(o.n*pitch));
     cairo_t *cr = cairo_create (surface);
     cairo_set_source_rgba (cr, 0, 0, 0, 0.95); /*  final number is alpha, 1.0 is opaque */
     cairo_paint (cr);
 
     blk_t *b=xrealloc(NULL, o.n*sizeof(blk_t));
-    float y=0;
-    for(i=0;i<o.n;++i) {
-        b[i]=drawblock(cr, o.g+i, y, i%2);
-        y += TMAR+BMAR + b[i].rows*ROWH;
-    }
+    for(i=0;i<o.n;++i)
+        b[i]=drawblock(cr, o.g+i, i*pitch, blkh, i%2);
     // curves go last, because they cross from one drawable to the next
     for(i=1;i<o.n;++i)
         joingrp(cr, b+i-1, b+i);

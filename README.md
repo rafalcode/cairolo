@@ -44,7 +44,8 @@ Data Preparation
 Distributed training
 ```
 
-The canvas grows in height to suit the outline. Text wraps and, if necessary, shrinks to fit its box.
+Blocks are all the same height, set by the heading with the most subheadings. The others have theirs
+spread out evenly. The canvas grows in height to suit the outline. Text wraps and, if necessary, shrinks to fit its box.
 A single word that's too long will still spill out, and a warning is printed.
 
 The mirroring problem in m4.c is gone: drawbox() works out for itself which edge is the left one,
