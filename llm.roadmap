@@ -1,0 +1,29 @@
+1. The LLM Architecture
+Architectural Overview
+Tokenization
+Attention mechanisms
+Sampling Techniques
+
+2. Pre-training models
+Data Preparation
+Distributed training
+Training optimization
+Monitoring
+
+3. Post-training datasets
+Storage & chat templates
+Synthetic data generation
+Data enhancement
+Quality filtering
+
+4. Supervised fine-tuning
+Training techniques
+Training parameters
+Distributed training
+Monitoring
+
+5. Preference alignment
+Rejection sampling
+Direct Preference Optimization
+Reward model
+Reinforcement learning
